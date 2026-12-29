@@ -40,3 +40,28 @@ class Engine(unittest.TestCase):
             self.assertEqual(list(c.frames(64))[-1].tobytes(), c.image().tobytes())
             self.assertEqual(make().image().tobytes(), c.image().tobytes())
             self.assertEqual(c.image((0, 0, 60, 30), 30).size, (30, 15))
+
+
+class ColorTests(unittest.TestCase):
+    def test_pigment(self):
+        from shiori_pencil import ColorCanvas
+
+        p = ColorCanvas(32, 32, "ffffff")
+        p.line(0, 10, 31, 10, "ff0000", 3)
+        self.assertGreater(
+            p.image(0).getpixel((10, 10))[0], p.image(0).getpixel((10, 10))[1]
+        )
+        q = ColorCanvas(16, 16)
+        q.inset(p, (0, 0), box=(0, 0, 16, 16))
+        self.assertEqual(q.image(0).tobytes(), p.image(0, box=(0, 0, 16, 16)).tobytes())
+        with self.assertRaises(TypeError):
+            q.inset(p.image(), (0, 0))
+
+    def test_mix(self):
+        from shiori_pencil import ColorCanvas
+
+        q = ColorCanvas(32, 32)
+        s = Canvas(32, 1).set("a", Stroke("4 4 27 27", 1, 3))
+        before = q.image().tobytes()
+        q.graphite(s, (-1, -1), (32, 32))
+        self.assertNotEqual(before, q.image().tobytes())

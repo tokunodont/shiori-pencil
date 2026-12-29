@@ -176,3 +176,4 @@ class Canvas:
             for i in range(len(strokes)):
                 c.set(name, *strokes[: i + 1])
                 yield c.image(width=width)
+from .color import ColorCanvas as ColorCanvas
