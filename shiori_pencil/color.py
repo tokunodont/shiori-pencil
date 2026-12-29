@@ -1,6 +1,25 @@
 """Colour pencil on rectangular paper. All coordinates in output pixels."""
 
-import math
+import math, ctypes, os
+from functools import lru_cache
+from .build_rust import target
+
+
+@lru_cache
+def _load():
+    f = ctypes.PyDLL(str(target)).paint_v1
+    ptr = ctypes.c_void_p
+    size = ctypes.c_size_t
+    f.argtypes = [ptr, ptr, size, size, ptr, size]
+    f.restype = None
+    return f
+
+
+@lru_cache(maxsize=512)
+def _hex(s):
+    return ColorCanvas._color(s)
+
+
 import numpy as np
 from numba import njit
 from PIL import Image
@@ -33,7 +52,20 @@ def _mark(rgb, tooth, x, y, u, v, colour, width, pressure, phase):
 
 
 class ColorCanvas:
-    def __init__(self, width, height, paper="fffaf0", seed=83):
+    def __init__(self, width, height, paper="fffaf0", seed=83, *, backend=None):
+        backend = backend or os.getenv("SHIORI_BACKEND", "auto")
+        if backend not in ("auto", "numba", "rust"):
+            raise ValueError("Unknown backend")
+        self._native = None
+        if backend != "numba":
+            try:
+                self._native = _load()
+            except OSError:
+                if backend == "rust":
+                    raise
+        self.backend = "rust" if self._native else "numba"
+        self._queue = []
+
         self._tooth = np.random.default_rng(seed).standard_normal(
             (height, width), dtype=np.float32
         )
@@ -51,25 +83,53 @@ class ColorCanvas:
     def line(self, x, y, u, v, color, width=1, pressure=1):
         if width <= 0 or not 0 <= pressure <= 1:
             raise ValueError("Invalid width or pressure")
-        _mark(
-            self._rgb,
-            self._tooth,
-            float(x),
-            float(y),
-            float(u),
-            float(v),
-            self._color(color),
-            float(width),
-            float(pressure),
-            self.marks * 2.39,
-        )
+        rgb = _hex(color) if isinstance(color, str) else self._color(color)
+        args = (float(x), float(y), float(u), float(v))
+        if (
+            not all(map(math.isfinite, args))
+            or not math.isfinite(width)
+            or max(abs(args[2] - args[0]), abs(args[3] - args[1])) > 1e7
+        ):
+            raise ValueError("Invalid line geometry")
+        if self._native:
+            self._queue.append(
+                (*args, *rgb, float(width), float(pressure), self.marks * 2.39)
+            )
+            if len(self._queue) >= 8192:
+                self.flush()
+        else:
+            _mark(
+                self._rgb,
+                self._tooth,
+                *args,
+                rgb,
+                float(width),
+                float(pressure),
+                self.marks * 2.39,
+            )
         self.marks += 1
+
+    def flush(self):
+        if not self._queue:
+            return
+        batch = np.asarray(self._queue, dtype=np.float64)
+        h, w = self._tooth.shape
+        self._native(
+            self._rgb.ctypes.data,
+            self._tooth.ctypes.data,
+            w,
+            h,
+            batch.ctypes.data,
+            len(batch),
+        )
+        self._queue.clear()
 
     def graphite(self, layer, origin, size, color="201827", bottom=None, strength=1.0):
         from . import Canvas
 
         if not isinstance(layer, Canvas):
             raise TypeError("Expected Canvas")
+        self.flush()
         mask = np.clip((246 - np.asarray(layer.image(), dtype="f")) * strength, 0, 255)
         if bottom is not None:
             mask[bottom:] = 0
@@ -89,6 +149,8 @@ class ColorCanvas:
         if not isinstance(other, ColorCanvas):
             raise TypeError("Expected ColorCanvas")
         x, y = origin
+        self.flush()
+        other.flush()
         src = other._rgb
         if box is not None:
             l, t, r, b = box
@@ -105,6 +167,7 @@ class ColorCanvas:
         self._rgb[y : y + h, x : x + w] = src
 
     def image(self, grain=5, box=None, size=None):
+        self.flush()
         rgb = self._rgb
         tooth = self._tooth
         if box:

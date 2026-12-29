@@ -6,3 +6,6 @@ dist/
 *.mp4
 .cache/
 .DS_Store
+
+*.dylib
+*.so

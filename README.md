@@ -31,3 +31,18 @@ paper.save("study.png")
 ```
 
 ColorCanvas はピクセル単位で即時描画します。line は紙の凹凸と筆圧を考慮します。graphite で Canvas の鉛筆線を重ね、inset で ColorCanvas 同士を合成します。色鉛筆には差分更新や履歴再生はありません。内部では NumPy、Numba、Pillow を使用します。
+
+## v0.3.0 Rust 描画バックエンド
+
+Apple Silicon Mac で動作確認。Python の呼び出し方は同じです。Rust 1.77 以上とリンカーが必要です。リポジトリのルートで実行します。
+
+```sh
+uv sync --frozen
+uv run python shiori_pencil/build_rust.py
+SHIORI_BACKEND=rust uv run python -m unittest
+uv run python -c 'from shiori_pencil import ColorCanvas; print(ColorCanvas(8,8).backend)'
+```
+
+新しいプロセスではビルド済みの Rust を優先します。未ビルドの場合は Numba で動作します。環境変数 SHIORI_BACKEND または ColorCanvas の backend に auto、rust、numba を指定できます。Rust ソース変更時は再ビルドしてください。バイナリは端末ごとに生成します。
+
+色鉛筆の線は最大8192本ずつ描画順を保って転送し、重ね合わせと出力前に自動で反映します。同じキャンバスへの操作は1スレッドから行ってください。白黒の Canvas は引き続き Numba を使用します。

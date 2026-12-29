@@ -65,3 +65,37 @@ class ColorTests(unittest.TestCase):
         before = q.image().tobytes()
         q.graphite(s, (-1, -1), (32, 32))
         self.assertNotEqual(before, q.image().tobytes())
+
+
+class NativeTests(unittest.TestCase):
+    def test_batch(self):
+        from shiori_pencil import ColorCanvas
+        from shiori_pencil.build_rust import target
+        import random
+        import numpy as np
+
+        if not target.exists():
+            self.skipTest("Rust not built")
+
+        def draw(engine):
+            rng = random.Random(52)
+            c = ColorCanvas(45, 33, backend=engine)
+            for i in range(8210):
+                c.line(
+                    *(rng.uniform(-8, 60) for _ in range(4)),
+                    (i % 255, 120, 20),
+                    rng.choice([1, 2, 2.7, 4.3]),
+                    0.6,
+                )
+            c.line(-1.5, 4.5, 8.5, 4.5, "f6ee23")
+            c.flush()
+            return c._rgb
+
+        np.testing.assert_array_equal(draw("rust"), draw("numba"))
+
+    def test_invalid(self):
+        from shiori_pencil import ColorCanvas
+
+        c = ColorCanvas(4, 4)
+        with self.assertRaises(ValueError):
+            c.line(0, 0, float("nan"), 0, "ffffff")
