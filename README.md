@@ -122,3 +122,11 @@ bash run --list
 ## 0.8 LUCUBRATION
 
 uv run python examples/peruse/album.py renders/album で曲名入りの16枚を描画します。対応は album.py、参照資料と独自の解釈は sources.json を参照してください。
+
+## 0.9　Shiori Pencil Studio
+
+Mac では Shiori Pencil.command をダブルクリックします。ターミナルからは bash "Shiori Pencil.command" でも起動できます。ローカルのブラウザで開き、ターミナルで Control+C を押すと終了します。初回は uv、録画は ffmpeg を使用します。Rust が利用できれば描画アクセラレータをビルドします。
+
+上部の曲を変更すると、その曲の既定の画家に戻ります。左で画家を複数選び、描画すると結果を比較できます。下部の再生は工程のコマ送りです。MP4 は録画を有効にして描画後、書き出しから保存します。画面内の資料リンク以外はローカルで動作し、SoundCloud への投稿機能はありません。
+
+隣の Lucubration16 フォルダがある場合は元の見本を読み込みます。ソースのみの場合は最初に曲と画家を選び描画してください。出力は renders/studio/曲名/画家名 に保存されます。同じ組み合わせは更新され、録画オフの場合は前回の動画が残ります。
