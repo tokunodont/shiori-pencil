@@ -180,3 +180,4 @@ from .color import ColorCanvas as ColorCanvas
 from .timelapse import Timelapse as Timelapse
 from .painting import Painting as Painting
 from .harness import Harness as Harness
+from .artists import ARTISTS as ARTISTS, artist_harness as artist_harness

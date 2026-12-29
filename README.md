@@ -103,3 +103,18 @@ bash run --order distance --until wet --out draft
 examples/peruse/orders.json で工程順を変更できます。全工程を一度ずつ含め、各 step の after を守ってください。Harness.select(*names) は選択全体を検証します。Harness.run_many(*names, output=path, runner=render) は render(name, folder) を順に呼び、戻り値を名前別に返します。独自 runner では毎回新しいキャンバスと録画先を用意してください。単体実行は harness.run(name, until=工程名) です。
 
 Painting の checkpoint は画面全体のコピーをメモリに保持します。restore で画素、描画数、濡れ状態、工程を戻します。dry はグレーズを許可する状態変更で、乾燥時間の物理計算はしません。
+
+## 0.7　画家別の制作手順
+
+[作品ごとの根拠と翻案](ARTISTS.md) を参照。従来の3種と合わせて指定できます。
+
+```sh
+bash run --artists
+bash run --order hopper hokusai watercolor --film
+bash run --order monet --until pale_cover --out draft
+bash run --list
+```
+
+--all は13種です。画家別では工程ごとのPNGと steps.json を保存します。新規作品での利用は shiori_pencil.ARTISTS から手順を選び、各工程名と lettering、review をキーにして canvas を受け取る描画関数を登録し、artist_harness(canvas, name, operations).run(name) で実行します。PERUSE の形状と各工程は examples/peruse/atelier.py にあります。
+
+10人分の描画後、uv run python examples/peruse/gallery.py renders で画像を埋め込んだ比較用の index.html を生成できます。工程再生は制作時間に比例せず、保存した段階を等間隔で表示します。

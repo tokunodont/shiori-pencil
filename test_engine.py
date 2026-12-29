@@ -210,3 +210,19 @@ class Workflow(unittest.TestCase):
         p.restore("before")
         self.assertTrue(p.wet)
         self.assertEqual(p.marks, 0)
+
+
+class Artists(unittest.TestCase):
+    def test_plans(self):
+        from shiori_pencil import ARTISTS, artist_harness
+
+        self.assertEqual(len(ARTISTS), 10)
+        for key, steps in ARTISTS.items():
+            plan = steps + ["lettering", "review"]
+            ops = {name: lambda c, k=name: c.append(k) for name in plan}
+            h = artist_harness([], key, ops)
+            self.assertEqual(h.run(key), plan)
+            with self.assertRaises(ValueError):
+                h.validate(plan[::-1])
+            with self.assertRaises(KeyError):
+                artist_harness([], key, {})

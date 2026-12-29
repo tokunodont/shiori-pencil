@@ -643,7 +643,8 @@ def lettering(canvas):
         "S": "39 16 39 10 29 0 10 0 0 10 0 33 39 68 39 90 29 100 10 100 0 90 0 80",
     }
     rect(573, 1063, 34, 6, "e3491f")
-    rect(611, 1063, 97, 6, "101e2a")
+    ink = "ffedc8" if selected[0] == "rembrandt" else "101e2a"
+    rect(611, 1063, 97, 6, ink)
     for i, g in enumerate("PERUSE"):
         for path in letters[g].split("|"):
             q = pts(path)
@@ -653,7 +654,7 @@ def lettering(canvas):
                     1081 + y * 0.26,
                     573 + 24 * i + u * 0.38,
                     1081 + v * 0.26,
-                    "101e2a",
+                    ink,
                     5.2,
                 )
 
@@ -669,14 +670,20 @@ def review(canvas):
 
 import sys, subprocess
 
+from shiori_pencil import ARTISTS
+from atelier import build
+
 parser = argparse.ArgumentParser()
 g = parser.add_mutually_exclusive_group()
 g.add_argument("--order", nargs="+", action="extend")
+g.add_argument("--artists", action="store_true")
 g.add_argument("--all", action="store_true")
 g.add_argument("--pick", action="store_true")
 parser.add_argument("--out", default="renders")
 parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
-parser.add_argument("--until", choices=list(harness.steps))
+parser.add_argument(
+    "--until", choices=sorted(set(harness.steps).union(*ARTISTS.values()))
+)
 parser.add_argument("--film", action="store_true")
 parser.add_argument("--list", action="store_true")
 args = parser.parse_args()
@@ -684,19 +691,34 @@ for name, steps in json.loads(
     Path(__file__).with_name("orders.json").read_text()
 ).items():
     harness.preset(name, steps)
-names = list(harness.orders)
+plans = {
+    **harness.orders,
+    **{k: v + ["lettering", "review"] for k, v in ARTISTS.items()},
+}
+names = list(plans)
 if args.list or args.pick:
     for i, name in enumerate(names, 1):
-        print(i, name, " > ".join(harness.orders[name]))
+        print(i, name, " > ".join(plans[name]))
     if args.list:
         raise SystemExit
-selected = names if args.all else args.order or ["watercolor"]
+selected = (
+    list(ARTISTS)
+    if args.artists
+    else names
+    if args.all
+    else args.order or ["watercolor"]
+)
 if args.pick:
     keys = input("番号をスペース区切りで選択 (例 1 3) > ").replace(",", " ").split()
     if not keys or any(k not in [str(i + 1) for i in range(len(names))] for k in keys):
         parser.error("番号を確認してください")
     selected = [names[int(k) - 1] for k in keys]
+if any(k not in plans or (args.until and args.until not in plans[k]) for k in selected):
+    parser.error("Unknown order or incompatible stop step")
 if not args.worker:
+    batch = Harness(None)
+    for k in plans:
+        batch.preset(k, [])
 
     def render(name, folder):
         print(name, folder, flush=True)
@@ -714,15 +736,28 @@ if not args.worker:
         subprocess.run(cmd, cwd=folder, check=True)
 
     try:
-        harness.run_many(*selected, output=args.out, runner=render)
+        batch.run_many(*selected, output=args.out, runner=render)
     except ValueError as e:
         parser.error(str(e))
     raise SystemExit
+artist = selected[0] in ARTISTS
+if artist:
+    harness = build(im, selected[0], globals())
 with (
     Timelapse("Peruse.mp4", size=(1080, 1080), fps=24, hold=3, grain=8)
     if args.film
     else nullcontext() as movie
 ):
-    harness.run(selected[0], until=args.until)
+    if artist and movie:
+        movie.follow(im, every=1500)
+
+    def record(step, canvas):
+        if artist:
+            canvas.thumbnail(480).save(step + ".png")
+            if movie:
+                movie.capture(14)
+
+    harness.run(selected[0], until=args.until, on_step=record)
+    Path("steps.json").write_text(json.dumps(harness.history))
     if args.until:
         im.thumbnail(640).save("stop.png")
