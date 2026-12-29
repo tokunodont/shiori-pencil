@@ -72,6 +72,7 @@ class ColorCanvas:
         self._rgb = np.empty((height, width, 3), dtype=np.float32)
         self._rgb[:] = self._color(paper)
         self.marks = 0
+        self._recorder = None
 
     @staticmethod
     def _color(value):
@@ -108,6 +109,8 @@ class ColorCanvas:
                 self.marks * 2.39,
             )
         self.marks += 1
+        if self._recorder:
+            self._recorder.tick()
 
     def flush(self):
         if not self._queue:
@@ -145,6 +148,9 @@ class ColorCanvas:
             m[t - y : b - y, l - x : r - x, None] / 255
         )
 
+        if self._recorder:
+            self._recorder.capture()
+
     def inset(self, other, origin, box=None, size=None, *, feather=0, opacity=1):
         if not isinstance(other, ColorCanvas):
             raise TypeError("Expected ColorCanvas")
@@ -174,6 +180,9 @@ class ColorCanvas:
             opacity = np.minimum(f / feather, 1)[:, :, None] * opacity
         dest += (src - dest) * opacity
 
+        if self._recorder:
+            self._recorder.capture()
+
     def image(self, grain=5, box=None, size=None):
         self.flush()
         rgb = self._rgb
@@ -194,4 +203,19 @@ class ColorCanvas:
         """Apply the Rust wet wash in place. See water.watercolor."""
         from .water import watercolor
 
+        if self._recorder and options.get("stage", 2) == 2:
+            self.flush()
+            original = self._rgb.copy()
+            try:
+                watercolor(self, **dict(options, stage=1))
+                self._recorder.capture()
+            finally:
+                self._rgb = original
         watercolor(self, **options)
+        if self._recorder:
+            self._recorder.capture()
+
+    def timelapse(self, path, **kwargs):
+        from .timelapse import record
+
+        return record(self, path, **kwargs)

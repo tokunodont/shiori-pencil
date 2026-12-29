@@ -177,3 +177,4 @@ class Canvas:
                 c.set(name, *strokes[: i + 1])
                 yield c.image(width=width)
 from .color import ColorCanvas as ColorCanvas
+from .timelapse import Timelapse as Timelapse

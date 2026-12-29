@@ -133,3 +133,36 @@ class WetTests(unittest.TestCase):
         self.assertEqual(old, c.image().tobytes())
         c.watercolor()
         self.assertNotEqual(old, c.image().tobytes())
+
+
+class FilmTests(unittest.TestCase):
+    def test_movie(self):
+        from pathlib import Path
+        from shiori_pencil import ColorCanvas
+        from shiori_pencil.build_rust import target
+        import shutil
+
+        if not shutil.which("ffmpeg"):
+            self.skipTest("Install FFmpeg")
+
+        def draw(c):
+            c.line(1, 3, 45, 30, "ef3216", 4)
+            c.line(5, 30, 48, 9, "112233", 5)
+            if target.exists():
+                c.watercolor()
+
+        with tempfile.TemporaryDirectory() as d:
+            a, b = ColorCanvas(50, 40), ColorCanvas(50, 40)
+            file = Path(d) / "test.mp4"
+            with a.timelapse(file, every=1, size=(64, 64), fps=10, hold=0.2) as rec:
+                draw(a)
+            draw(b)
+            self.assertEqual(a.image().tobytes(), b.image().tobytes())
+            self.assertGreaterEqual(rec.frames, 5)
+            self.assertEqual(file.read_bytes()[4:8], b"ftyp")
+            old = file.read_bytes()
+            with self.assertRaises(ValueError):
+                with a.timelapse(file, size=(32, 32)):
+                    raise ValueError("abort")
+            self.assertEqual(old, file.read_bytes())
+            self.assertIsNone(a._recorder)
