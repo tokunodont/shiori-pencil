@@ -145,7 +145,7 @@ class ColorCanvas:
             m[t - y : b - y, l - x : r - x, None] / 255
         )
 
-    def inset(self, other, origin, box=None, size=None):
+    def inset(self, other, origin, box=None, size=None, *, feather=0, opacity=1):
         if not isinstance(other, ColorCanvas):
             raise TypeError("Expected ColorCanvas")
         x, y = origin
@@ -164,7 +164,15 @@ class ColorCanvas:
         h, w = src.shape[:2]
         if min(x, y) < 0 or y + h > self._rgb.shape[0] or x + w > self._rgb.shape[1]:
             raise ValueError("Inset outside page")
-        self._rgb[y : y + h, x : x + w] = src
+        dest = self._rgb[y : y + h, x : x + w]
+        if not 0 <= opacity <= 1 or feather < 0:
+            raise ValueError("Bad blend")
+        if feather:
+            xx = np.arange(w)
+            yy = np.arange(h)[:, None]
+            f = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy))
+            opacity = np.minimum(f / feather, 1)[:, :, None] * opacity
+        dest += (src - dest) * opacity
 
     def image(self, grain=5, box=None, size=None):
         self.flush()
@@ -181,3 +189,9 @@ class ColorCanvas:
 
     def save(self, path, **options):
         self.image(**options).save(path)
+
+    def watercolor(self, **options):
+        """Apply the Rust wet wash in place. See water.watercolor."""
+        from .water import watercolor
+
+        watercolor(self, **options)

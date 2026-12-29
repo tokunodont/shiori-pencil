@@ -99,3 +99,37 @@ class NativeTests(unittest.TestCase):
         c = ColorCanvas(4, 4)
         with self.assertRaises(ValueError):
             c.line(0, 0, float("nan"), 0, "ffffff")
+
+
+class WetTests(unittest.TestCase):
+    def test_pigment(self):
+        import numpy as np
+        from shiori_pencil.water import diffuse
+        from shiori_pencil.build_rust import target
+
+        if not target.exists():
+            self.skipTest("Build Rust first")
+        a = np.zeros((512, 512, 4), dtype=np.uint8)
+        a[120, 120, 1] = 137
+        a[230:290, 230:290, 0] = 220
+        a[250:260, 250:260, 2] = 170
+        frames = diffuse(a)
+        self.assertEqual(int(frames[2, 120, 120, 0]), 137)
+        self.assertGreater(int(frames[1, 248, 253, 1]), 0)
+        self.assertEqual(int(frames[1, 248, 253, 0]), 0)
+        with self.assertRaises(ValueError):
+            diffuse(a[:2])
+
+    def test_wash(self):
+        from shiori_pencil import ColorCanvas
+        from shiori_pencil.build_rust import target
+
+        if not target.exists():
+            self.skipTest("Build Rust first")
+        c = ColorCanvas(175, 93)
+        c.line(15, 50, 164, 55, "154875", 12)
+        old = c.image().tobytes()
+        c.watercolor(strength=0)
+        self.assertEqual(old, c.image().tobytes())
+        c.watercolor()
+        self.assertNotEqual(old, c.image().tobytes())
