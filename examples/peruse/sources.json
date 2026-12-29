@@ -88,5 +88,59 @@
     "鉛筆で下描きし、着彩し、まだ湿った絵具に再度線を入れた作例が記録される。",
     "人物と本に色を絞り、短い線の揺れと再描線を重ねた。この手順を全時期に一般化していない。",
     "鉛筆の輪郭 部分的な彩色 湿った面への再描線"
+  ],
+  [
+    "seurat",
+    "スーラ",
+    "https://www.artic.edu/files/c4499808-0a7e-4d75-af0b-d0f8c92bbdff/AIC_MuseumStudies_14-2_UPDF.pdf#page=66",
+    "シカゴ美術館",
+    "色点と縁取り",
+    "中央の窓と読書風景に合わせて材質と工程をデジタルで近似。",
+    "色面 点描 点描の縁 光"
+  ],
+  [
+    "matisse",
+    "マティス",
+    "https://www.moma.org/interactives/exhibitions/2014/matisse/the-cut-outs.html",
+    "MoMA",
+    "彩色した紙を切り、配置を試して固定",
+    "中央の窓と読書風景に合わせて材質と工程をデジタルで近似。",
+    "色紙 切り抜き 仮配置 固定"
+  ],
+  [
+    "degas",
+    "ドガ",
+    "https://resources.metmuseum.org/resources/metpublications/pdf/French_Prints_in_the_Era_of_Impressionism_and_Symbolism_The_Metropolitan_Museum_of_Art_Bulletin_v_46_no_1_Summer_1988.pdf#page=18",
+    "メトロポリタン美術館",
+    "モノタイプにパステルを重ねる",
+    "中央の窓と読書風景に合わせて材質と工程をデジタルで近似。",
+    "版の陰影 転写 パステル 明線"
+  ],
+  [
+    "klee",
+    "クレー",
+    "https://www.moma.org/collection/works/37347?artist_id=3130&sov_referrer=artist",
+    "MoMA",
+    "油彩転写線と水彩の併用",
+    "中央の窓と読書風景に合わせて材質と工程をデジタルで近似。",
+    "原図 転写 水彩 再描"
+  ],
+  [
+    "vermeer",
+    "フェルメール",
+    "https://www.nga.gov/research/publications/dutch-paintings-seventeenth-century/dutch-paintings-seventeenth-century-lady-writing-c-1665",
+    "NGA",
+    "粗い下塗り、滑らかな彩色、反射光",
+    "中央の窓と読書風景に合わせて材質と工程をデジタルで近似。",
+    "下塗り 彩色 光点"
+  ],
+  [
+    "munch",
+    "ムンク",
+    "https://www.moma.org/collection/works/73795?sov_referrer=theme&theme_id=5134",
+    "MoMA",
+    "版を分割して色を付け、再び組んで摺る",
+    "中央の窓と読書風景に合わせて材質と工程をデジタルで近似。",
+    "分割 色分け 組み摺り 木目"
   ]
 ]

@@ -5,6 +5,12 @@ from .harness import Harness
 ARTISTS = {
     k: v.split()
     for k, v in {
+        "seurat": "continuous dots border glints",
+        "matisse": "papers cuts pin mount",
+        "degas": "plate print pastel glints",
+        "klee": "study transfer stain hatching",
+        "vermeer": "coarse smooth highlights",
+        "munch": "cuts blocks press grain",
         "monet": "old_hill pale_cover continuous wet_marks dry broken_light glints",
         "vangogh": "reserve background directional thick_subject contours glints",
         "cezanne": "pencil corrections patches dry blue_planes dry_again ochre_planes hatching",

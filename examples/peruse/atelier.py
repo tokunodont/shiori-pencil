@@ -89,6 +89,16 @@ def build(im, name, scene):
         "turner": "efce99 b77751 fff8d9 76657a 775341 533d43 99b9ca fffddd b98972 688d9a fff9d2 d85927 b57849 443236 ffad69 ffffff ffd067",
         "cezanne": "cbd0b9 789579 f7e092 40577c 436185 283852 649dc7 fff9dc 6a8389 328794 fff1b2 ca4c27 946446 36333f e4a26b ffffff edaf57",
     }
+    palettes.update(
+        {
+            "vermeer": "b9aa89 635844 f9e9bc 254161 283444 162332 80abd0 ffeeba 657987 285773 ffe6ab e4ae31 815130 211f27 e0a36b ffffff f5b843",
+            "seurat": "e1d6a4 789b83 fff2bf 374476 39476b 253758 7fb5cb fff9e0 848ba2 48858f fffac8 e06742 9f7444 333344 e8ab73 ffffff fdb954",
+            "klee": "e6ad87 904c3c ffee99 424563 474358 2d2835 4774a2 ffd371 695075 408289 f4dfbe c23822 b27b46 352837 c96a44 ffffff ecbf60",
+            "munch": "ef985c 875142 f8c07a 253a48 282532 142128 53587b ffb554 555676 274753 fff5ca b32619 863221 172627 e59760 ffffff d89b4e",
+            "matisse": "f6f0d8 1e42bc f9c515 1737a2 163693 0d2367 46accc fff3c6 329377 125ea0 fff9cc f45023 904024 122135 e49462 ffffff f9c515",
+            "degas": "9cad96 627777 ead5b6 46415b 373647 23293c 75b9ba fffac9 8b7390 42708a feeeb7 f07143 93523d 2d293a e3a77b ffffff efb86c",
+        }
+    )
     pal = np.array(
         [im._color(s) for s in palettes.get(name, palettes["hopper"]).split()],
         dtype="f",
@@ -287,7 +297,69 @@ def build(im, name, scene):
     grey = np.repeat((pal @ np.array([0.3, 0.59, 0.11]))[:, None], 3, axis=1)
     bg = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12]
     fg = [10, 11, 13, 14, 16]
+
+    def dots():
+        for _ in range(48000):
+            x, y = U(0, 1280), U(0, 1280)
+            k = labels[int(2 * y), int(2 * x)]
+            c = np.clip(pal[k] + [U(-70, 65) for _ in range(3)], 0, 255)
+            line(x, y, x + 0.3, y + 0.3, c, U(2, 8), 0.88)
+
+    def border():
+        for i in range(0, 1280, 6):
+            for j in range(3, 20, 6):
+                for x, y in [(i, j), (j, i), (1280 - j, i), (i, 1280 - j)]:
+                    line(
+                        x,
+                        y,
+                        x + 0.5,
+                        y + 0.5,
+                        R.choice(["5b6290", "e48d49", "ffdc71"]),
+                        6,
+                        0.94,
+                    )
+
+    def grain():
+        for i in range(1300):
+            y = U(0, 1280)
+            for x in range(0, 1280, 40):
+                f = lambda x: (
+                    y + 8 * math.sin(x * 0.013 + y * 0.021) + 2 * math.sin(x * 0.041)
+                )
+                line(x, f(x), x + 40, f(x + 40), "2d1820", U(0.4, 2), U(0.03, 0.24))
+        detail()
+        ripples("fed792", 120)
+
+    def papers():
+        im.checkpoint("blank")
+        for i, c in enumerate(pal):
+            line(0, 38 + i * 76, 1280, 38 + i * 76, c, 78)
+
+    def cuts():
+        if name == "matisse":
+            im.restore("blank")
+        outline("725646", 1, 0.59)
+
     ops = {
+        "dots": dots,
+        "border": border,
+        "papers": papers,
+        "cuts": cuts,
+        "pin": lambda: fill(bg),
+        "mount": lambda: (fill(fg), detail(), ripples("fffaf1", 90)),
+        "plate": lambda: fill(p=grey),
+        "print": lambda: tint("ffe9d1", 0.47),
+        "pastel": lambda: (fill(a=0.45), marks(19000, 24, 0.45, "plane")),
+        "stain": lambda: (fill(a=0.72), marks(3500, 47, 0.24), wet()),
+        "coarse": lambda: (
+            fill(p=np.clip(128 + (pal - 128) * 1.45, 0, 255)),
+            marks(13000, 24, 0.67),
+        ),
+        "smooth": lambda: (fill(a=0.73), grad(6, "204073", 0.74), detail()),
+        "highlights": lambda: (lights(), ripples("ffeec1", 160)),
+        "blocks": lambda: fill(fg),
+        "press": lambda: fill(bg),
+        "grain": grain,
         "old_hill": old,
         "pale_cover": lambda: tint("f8ecdc", 0.79),
         "continuous": lambda: fill(a=0.85),

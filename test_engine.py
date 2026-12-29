@@ -216,7 +216,7 @@ class Artists(unittest.TestCase):
     def test_plans(self):
         from shiori_pencil import ARTISTS, artist_harness
 
-        self.assertEqual(len(ARTISTS), 10)
+        self.assertEqual(len(ARTISTS), 16)
         for key, steps in ARTISTS.items():
             plan = steps + ["lettering", "review"]
             ops = {name: lambda c, k=name: c.append(k) for name in plan}

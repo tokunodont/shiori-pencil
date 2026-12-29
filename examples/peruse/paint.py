@@ -642,17 +642,39 @@ def lettering(canvas):
         "U": "0 0 0 89 10 100 29 100 39 89 39 0",
         "S": "39 16 39 10 29 0 10 0 0 10 0 33 39 68 39 90 29 100 10 100 0 90 0 80",
     }
+    letters.update(
+        dict(
+            A="0 100 20 0 40 100|9 58 31 58",
+            B="0 0 30 0 40 10 40 40 30 50 0 50 30 50 40 60 40 90 30 100 0 100 0 0",
+            C="40 12 31 0 9 0 0 10 0 90 9 100 32 100 40 88",
+            D="0 0 26 0 40 14 40 86 26 100 0 100 0 0",
+            G="40 12 31 0 9 0 0 10 0 90 10 100 40 100 40 55 21 55",
+            H="0 0 0 100|40 0 40 100|0 50 40 50",
+            I="20 0 20 100|4 0 36 0|4 100 36 100",
+            L="0 0 0 100 40 100",
+            M="0 100 0 0 20 52 40 0 40 100",
+            N="0 100 0 0 40 100 40 0",
+            O="10 0 30 0 40 10 40 90 30 100 10 100 0 90 0 10 10 0",
+            T="0 0 40 0|20 0 20 100",
+            X="0 0 40 100|0 100 40 0",
+            Y="0 0 20 50 40 0|20 50 20 100",
+        )
+    )
     rect(573, 1063, 34, 6, "e3491f")
-    ink = "ffedc8" if selected[0] == "rembrandt" else "101e2a"
+    ink = (
+        "ffedc8"
+        if selected[0] in ("rembrandt", "matisse", "leonardo", "munch", "vermeer")
+        else "101e2a"
+    )
     rect(611, 1063, 97, 6, ink)
-    for i, g in enumerate("PERUSE"):
+    for i, g in enumerate(args.title.upper()):
         for path in letters[g].split("|"):
             q = pts(path)
             for (x, y), (u, v) in zip(q, q[1:]):
                 seg(
-                    573 + 24 * i + x * 0.38,
+                    573 - 12 * (len(args.title) - 6) + 24 * i + x * 0.38,
                     1081 + y * 0.26,
-                    573 + 24 * i + u * 0.38,
+                    573 - 12 * (len(args.title) - 6) + 24 * i + u * 0.38,
                     1081 + v * 0.26,
                     ink,
                     5.2,
@@ -664,7 +686,8 @@ def review(canvas):
     global inside, mask_wall
     random.seed("Peruse:" + "review")
     im.final_review(800)[0].save("preview.png")
-    im.save("Peruse.png", grain=8)
+    im.save(args.title + ".png", grain=8)
+    im.image(grain=8).save(args.title + ".jpg", quality=94, subsampling=0)
     im.save("Window.png", box=(1024, 144, 1536, 1806), grain=8)
 
 
@@ -679,6 +702,7 @@ g.add_argument("--order", nargs="+", action="extend")
 g.add_argument("--artists", action="store_true")
 g.add_argument("--all", action="store_true")
 g.add_argument("--pick", action="store_true")
+parser.add_argument("--title", default="Peruse")
 parser.add_argument("--out", default="renders")
 parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
 parser.add_argument(
@@ -687,6 +711,8 @@ parser.add_argument(
 parser.add_argument("--film", action="store_true")
 parser.add_argument("--list", action="store_true")
 args = parser.parse_args()
+if not args.title or not set(args.title.upper()) <= set("ABCDEGHILMNOPRSTUXY"):
+    parser.error("Unsupported lettering")
 for name, steps in json.loads(
     Path(__file__).with_name("orders.json").read_text()
 ).items():
@@ -729,6 +755,7 @@ if not args.worker:
             "--order",
             name,
         ]
+        cmd.extend(["--title", args.title])
         if args.film:
             cmd.append("--film")
         if args.until:

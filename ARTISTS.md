@@ -1,4 +1,4 @@
-# PERUSE / 10通りの制作過程
+# PERUSE / 16通りの制作過程
 
 作品の物質調査、習作、復刻実演の記録を起点とした実験です。作者の全生涯に共通する順序や実際の一筆ごとの記録を示すものではありません。共通の構図データから毎回描き起こし、配色、筆の太さや方向も変えています。差は工程順だけに帰属できません。紙、油彩の厚み、木版、乾燥はデジタル近似です。曲名と書き出しは共通の追加工程です。
 
@@ -81,3 +81,39 @@ PERUSEでの解釈　窓枠や斜めの影を墨の面で置き、灯台と本�
 PERUSEでの解釈　人物と本に色を絞り、短い線の揺れと再描線を重ねた。この手順を全時期に一般化していない。
 
 鉛筆の輪郭 → 部分的な彩色 → 湿った面への再描線
+
+## スーラ / seurat
+
+[シカゴ美術館](https://www.artic.edu/files/c4499808-0a7e-4d75-af0b-d0f8c92bbdff/AIC_MuseumStudies_14-2_UPDF.pdf#page=66)　色点と縁取り。中央の窓と読書風景に合わせて材質と工程をデジタルで近似。
+
+色面 点描 点描の縁 光
+
+## マティス / matisse
+
+[MoMA](https://www.moma.org/interactives/exhibitions/2014/matisse/the-cut-outs.html)　彩色した紙を切り、配置を試して固定。中央の窓と読書風景に合わせて材質と工程をデジタルで近似。
+
+色紙 切り抜き 仮配置 固定
+
+## ドガ / degas
+
+[メトロポリタン美術館](https://resources.metmuseum.org/resources/metpublications/pdf/French_Prints_in_the_Era_of_Impressionism_and_Symbolism_The_Metropolitan_Museum_of_Art_Bulletin_v_46_no_1_Summer_1988.pdf#page=18)　モノタイプにパステルを重ねる。中央の窓と読書風景に合わせて材質と工程をデジタルで近似。
+
+版の陰影 転写 パステル 明線
+
+## クレー / klee
+
+[MoMA](https://www.moma.org/collection/works/37347?artist_id=3130&sov_referrer=artist)　油彩転写線と水彩の併用。中央の窓と読書風景に合わせて材質と工程をデジタルで近似。
+
+原図 転写 水彩 再描
+
+## フェルメール / vermeer
+
+[NGA](https://www.nga.gov/research/publications/dutch-paintings-seventeenth-century/dutch-paintings-seventeenth-century-lady-writing-c-1665)　粗い下塗り、滑らかな彩色、反射光。中央の窓と読書風景に合わせて材質と工程をデジタルで近似。
+
+下塗り 彩色 光点
+
+## ムンク / munch
+
+[MoMA](https://www.moma.org/collection/works/73795?sov_referrer=theme&theme_id=5134)　版を分割して色を付け、再び組んで摺る。中央の窓と読書風景に合わせて材質と工程をデジタルで近似。
+
+分割 色分け 組み摺り 木目

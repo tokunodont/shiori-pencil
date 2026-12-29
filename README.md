@@ -115,6 +115,10 @@ bash run --order monet --until pale_cover --out draft
 bash run --list
 ```
 
---all は13種です。画家別では工程ごとのPNGと steps.json を保存します。新規作品での利用は shiori_pencil.ARTISTS から手順を選び、各工程名と lettering、review をキーにして canvas を受け取る描画関数を登録し、artist_harness(canvas, name, operations).run(name) で実行します。PERUSE の形状と各工程は examples/peruse/atelier.py にあります。
+--all は19種です。画家別では工程ごとのPNGと steps.json を保存します。新規作品での利用は shiori_pencil.ARTISTS から手順を選び、各工程名と lettering、review をキーにして canvas を受け取る描画関数を登録し、artist_harness(canvas, name, operations).run(name) で実行します。PERUSE の形状と各工程は examples/peruse/atelier.py にあります。
 
-10人分の描画後、uv run python examples/peruse/gallery.py renders で画像を埋め込んだ比較用の index.html を生成できます。工程再生は制作時間に比例せず、保存した段階を等間隔で表示します。
+16人分の描画後、uv run python examples/peruse/gallery.py renders で画像を埋め込んだ比較用の index.html を生成できます。工程再生は制作時間に比例せず、保存した段階を等間隔で表示します。
+
+## 0.8 LUCUBRATION
+
+uv run python examples/peruse/album.py renders/album で曲名入りの16枚を描画します。対応は album.py、参照資料と独自の解釈は sources.json を参照してください。
