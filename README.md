@@ -81,3 +81,25 @@ with paper.timelapse("drawing.mp4", every=5, size=(1080,1080), fps=24, hold=2) a
 every は何本ごとに記録するか、hold は最終フレームの秒数。水彩は Rust が必要で、通常は40・160ステップの状態を記録します。鉛筆合成と inset 後も記録します。capture(12) は現在の絵を12フレーム表示します。録画は再描画時に行い、既存のPNGから履歴を復元する機能はありません。
 
 複数の紙や拡大表示には `with Timelapse("process.mp4") as movie:` の中で `movie.follow(paper, every=10, box=(0,0,400,400))` を使用します。Timelapse は shiori_pencil からインポート。box は左上・右下のピクセル位置。追跡するキャンバスは同時に1枚です。録画に失敗した場合、既存の出力は置換しません。
+
+## 0.6  描き順を複数選ぶ
+
+Peruse の例は uv、Rust、動画の場合は ffmpeg を用意し、リポジトリ直下で実行します。
+
+```sh
+bash run                                    # 1 3 などを入力。動画付き
+bash run --order watercolor book-first --film
+bash run --all --out comparison
+bash run --list
+bash run --order distance --until wet --out draft
+```
+
+1. watercolor はにじみを作ってから細部を描きます。
+2. distance は壁と遠景を先に描き、灯台もにじませます。
+3. book-first は本と人物をにじませ、灯台を後から描きます。
+
+選択順に別プロセスで白紙から描き、既定では renders/描き順名/ に保存します。重複は初回のみ実行します。同じ保存先で再実行すると同名ファイルを更新します。過去の動画や途中経過を残す場合は --out に新しい場所を指定してください。途中停止では stop.png が出ます。
+
+examples/peruse/orders.json で工程順を変更できます。全工程を一度ずつ含め、各 step の after を守ってください。Harness.select(*names) は選択全体を検証します。Harness.run_many(*names, output=path, runner=render) は render(name, folder) を順に呼び、戻り値を名前別に返します。独自 runner では毎回新しいキャンバスと録画先を用意してください。単体実行は harness.run(name, until=工程名) です。
+
+Painting の checkpoint は画面全体のコピーをメモリに保持します。restore で画素、描画数、濡れ状態、工程を戻します。dry はグレーズを許可する状態変更で、乾燥時間の物理計算はしません。

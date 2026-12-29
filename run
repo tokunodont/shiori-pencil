@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+export PATH="/Library/Developer/CommandLineTools/usr/bin:/opt/homebrew/bin:$PATH"
+uv sync --frozen
+if [[ ! -e shiori_pencil/marks.dylib && ! -e shiori_pencil/marks.so ]]; then
+  uv run --frozen python shiori_pencil/build_rust.py
+fi
+if [[ $# == 0 ]]; then set -- --pick --film; fi
+SHIORI_BACKEND=rust uv run --frozen python examples/peruse/paint.py "$@"

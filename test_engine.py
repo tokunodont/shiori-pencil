@@ -166,3 +166,47 @@ class FilmTests(unittest.TestCase):
                     raise ValueError("abort")
             self.assertEqual(old, file.read_bytes())
             self.assertIsNone(a._recorder)
+
+
+class Workflow(unittest.TestCase):
+    def test_batch(self):
+        from shiori_pencil import Harness
+
+        h = Harness([])
+        h.step("a")(lambda c: c.append("a"))
+        h.step("b")(lambda c: c.append("b"))
+        h.step("c", after=["a"])(lambda c: c.append("c"))
+        h.preset("one", list("abc"))
+        h.preset("two", list("bac"))
+        with self.assertRaises(ValueError):
+            h.validate(list("cab"))
+        self.assertEqual(h.run("two", until="a"), ["b", "a"])
+        with tempfile.TemporaryDirectory() as root:
+            seen = []
+
+            def run(name, path):
+                seen.append(name)
+                return path.name
+
+            with self.assertRaises(ValueError):
+                h.run_many("one", "unknown", output=root, runner=run)
+            self.assertEqual(seen, [])
+            self.assertEqual(
+                h.run_many("two", "one", "two", output=root, runner=run),
+                {"two": "two", "one": "one"},
+            )
+            self.assertEqual(seen, ["two", "one"])
+
+    def test_revision(self):
+        from shiori_pencil import Painting
+
+        p = Painting(48, 48)
+        p.wet = True
+        p.checkpoint("before")
+        with self.assertRaises(RuntimeError):
+            p.glaze("eeeeee")
+        p.dry()
+        p.line(2, 2, 40, 40, "000000")
+        p.restore("before")
+        self.assertTrue(p.wet)
+        self.assertEqual(p.marks, 0)
