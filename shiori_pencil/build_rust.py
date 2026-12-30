@@ -1,17 +1,29 @@
 """Build the optional local accelerator. No third-party Rust crates."""
 
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
-import os, sys, subprocess, tempfile
 
 root = Path(__file__).resolve().parent
-target = root / ("marks.dylib" if sys.platform == "darwin" else "marks.so")
+target = root / {"darwin": "marks.dylib", "win32": "marks.dll"}.get(
+    sys.platform, "marks.so"
+)
 
 
 def main():
+    rustc = shutil.which("rustc")
+    if not rustc:
+        raise SystemExit(
+            "rustc not found. Install Rust 1.77+ to build the optional accelerator, "
+            "or run Shiori Pencil without this step to use Numba."
+        )
     env = os.environ.copy()
     clang = Path("/Library/Developer/CommandLineTools/usr/bin/clang")
     args = [
-        "rustc",
+        rustc,
         "--crate-type=cdylib",
         "--edition=2021",
         "-O",

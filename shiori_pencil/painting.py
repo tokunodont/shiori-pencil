@@ -1,6 +1,11 @@
 """Whole-page studies, non-destructive revisions and wet/dry passes."""
 
+import math
+from itertools import pairwise
+
 import numpy as np
+
+from ._validation import crop
 from .color import ColorCanvas
 
 
@@ -54,11 +59,11 @@ class Painting(ColorCanvas):
     def rough_sketch(self, *lines, pressure=0.42, width=2.4):
         self.stage = "rough"
         for points in lines:
-            for a, b in zip(points, points[1:]):
+            for a, b in pairwise(points):
                 self.line(*a, *b, "344252", width, pressure)
 
     def _dab(self, x, y, r, strength, target):
-        if r <= 0 or not 0 <= strength <= 1:
+        if not all(map(math.isfinite, (x, y, r))) or r <= 0 or not 0 <= strength <= 1:
             raise ValueError("Invalid brush")
         self.flush()
         h, w = self._tooth.shape
@@ -73,24 +78,24 @@ class Painting(ColorCanvas):
         self._show()
 
     def erase(self, x, y, radius, strength=0.93):
-        self.stage = "revision"
         self._dab(x, y, radius, strength, self.paper)
+        self.stage = "revision"
 
     def lift(self, x, y, radius, strength=0.35):
-        self.stage = "lift"
         self._dab(x, y, radius, strength, self.paper)
+        self.stage = "lift"
 
     def underpainting(self, color, amount=0.15):
-        self.stage = "underpainting"
         self._tint(color, amount, None)
+        self.stage = "underpainting"
 
     def _tint(self, color, amount, box):
         if not 0 <= amount <= 1:
             raise ValueError("Invalid tint")
         self.flush()
         a = self._rgb
-        if box:
-            l, t, r, b = box
+        if box is not None:
+            l, t, r, b = crop(box, a.shape[1], a.shape[0])
             a = a[t:b, l:r]
         a *= 1 - amount * (1 - np.array(self._color(color), dtype="f") / 255)
         self._show()
@@ -108,17 +113,16 @@ class Painting(ColorCanvas):
     def glaze(self, color, amount=0.15, box=None):
         if self.wet:
             raise RuntimeError("Dry the wash before glazing")
-        self.stage = "glaze"
         self._tint(color, amount, box)
+        self.stage = "glaze"
 
     def details(self, *paths, color="212733", width=1.5, pressure=0.9):
         self.stage = "details"
         for points in paths:
-            for a, b in zip(points, points[1:]):
+            for a, b in pairwise(points):
                 self.line(*a, *b, color, width, pressure)
 
     def final_review(self, width=500):
         self.stage = "review"
-        return self.thumbnail(width), self.value_study().resize(
-            self.thumbnail(width).size
-        )
+        preview = self.thumbnail(width)
+        return preview, self.value_study().resize(preview.size)

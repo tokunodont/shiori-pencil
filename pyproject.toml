@@ -1,9 +1,60 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
 name = "shiori-pencil"
-version = "0.9.0"
+version = "0.10.0rc2"
+license = "MIT AND LicenseRef-ShioriPencil-Assets"
+license-files = ["LICENSE", "ASSETS.md"]
+description = "Draw textured graphite, coloured pencil and watercolour in Python, with a local studio and timelapse export."
+readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["numpy>=1.26","numba>=0.61","Pillow>=10","reaktiv>=0.25,<0.26","joblib>=1.4"]
+keywords = ["drawing", "pencil", "watercolor", "generative-art", "timelapse"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Graphics",
+]
+dependencies = [
+    "numpy>=1.26",
+    "numba>=0.61",
+    "Pillow>=10",
+    "reaktiv>=0.25,<0.26",
+    "joblib>=1.4",
+]
+
+[project.optional-dependencies]
+video = ["imageio-ffmpeg>=0.5,<1"]
+
+[project.scripts]
+shiori-pencil = "shiori_pencil.cli:main"
+
+[project.urls]
+Repository = "https://github.com/tokunodont/shiori-pencil"
+Issues = "https://github.com/tokunodont/shiori-pencil/issues"
+
+[tool.hatch.build.targets.wheel]
+dev-mode-dirs = ["."]
+include = [
+    "/shiori_pencil/*.py", "/shiori_pencil/*.rs",
+    "/studio/server.py", "/studio/index.html", "/studio/style.css",
+    "/studio/app.js", "/studio/previews/*.webp",
+    "/examples/peruse/*.py", "/examples/peruse/*.json",
+]
+
+[tool.hatch.build.targets.wheel.sources]
+"studio" = "shiori_pencil/_app/studio"
+"examples/peruse" = "shiori_pencil/_app/examples/peruse"
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/README.md", "/START.html", "/ARTISTS.md", "/CHANGELOG.md", "/LICENSE", "/ASSETS.md",
+    "/docs/*.md", "/docs/images/*.webp",
+    "/pyproject.toml", "/uv.lock", "/.gitignore", "/.github/workflows/*.yml",
+    "/shiori_pencil/*.py", "/shiori_pencil/*.rs",
+    "/examples/peruse/*.py", "/examples/peruse/*.json",
+    "/studio/*.py", "/studio/*.html", "/studio/*.css", "/studio/*.js",
+    "/studio/previews/*.webp", "/Shiori Pencil.command", "/run",
+    "/test_*.py", "/tools/*.py", "/tools/showcase.html",
+]

@@ -1,10 +1,37 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Make the same examples work from a source archive or a checkout.
 set -eu
 cd "$(dirname "$0")"
-export PATH="/Library/Developer/CommandLineTools/usr/bin:/opt/homebrew/bin:$PATH"
-uv sync --frozen
-if [[ ! -e shiori_pencil/marks.dylib && ! -e shiori_pencil/marks.so ]]; then
-  uv run --frozen python shiori_pencil/build_rust.py
+export PATH="$PATH:$HOME/.local/bin:$HOME/.cargo/bin:/opt/homebrew/bin"
+
+if ! command -v uv >/dev/null 2>&1; then
+    echo 'uv が必要です。https://docs.astral.sh/uv/getting-started/installation/ をご確認ください。' >&2
+    exit 1
 fi
-if [[ $# == 0 ]]; then set -- --pick --film; fi
-SHIORI_BACKEND=rust uv run --frozen python examples/peruse/paint.py "$@"
+
+if [[ $# == 0 ]]; then
+    if [[ -t 0 || -p /dev/stdin ]]; then
+        set -- --pick --film
+    else
+        set -- --study
+    fi
+fi
+
+# A local FFmpeg is sufficient. Only install the video extra on demand.
+uv_args=(run --frozen)
+for arg in "$@"; do
+    if [[ "$arg" == --film ]] && ! command -v ffmpeg >/dev/null 2>&1; then
+        uv_args+=(--extra video)
+        break
+    fi
+done
+
+# The default backend also works on machines without a Rust toolchain.
+if [[ "${SHIORI_BACKEND:-auto}" == rust && ! -f shiori_pencil/marks.dylib && ! -f shiori_pencil/marks.so && ! -f shiori_pencil/marks.dll ]]; then
+    if ! command -v rustc >/dev/null 2>&1; then
+        echo 'rustc が見つかりません。SHIORI_BACKEND=auto で実行してください。' >&2
+        exit 1
+    fi
+    uv run --frozen python shiori_pencil/build_rust.py
+fi
+exec uv "${uv_args[@]}" python examples/peruse/paint.py "$@"

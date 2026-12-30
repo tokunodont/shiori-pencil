@@ -11,3 +11,15 @@ dist/
 *.so
 
 /renders/
+/build/
+*.dll
+*.pyd
+*.egg
+*.py[cod]
+*.nb[ci]
+.env
+.env.*
+/comparison/
+/draft/
+.pytest_cache/
+.ruff_cache/

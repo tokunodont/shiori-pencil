@@ -1,7 +1,11 @@
 """PERUSE geometry in half-resolution coordinates, drawn on 2560px paper."""
 
-import math, random, json
+import math
+import random
+from itertools import pairwise
+
 import numpy as np
+
 from shiori_pencil import artist_harness
 
 
@@ -60,7 +64,7 @@ def build(im, name, scene):
             k,
             [
                 (max(512, x / 2), min(903, y / 2))
-                for x, y in map(lambda p: scene["P"](*p), scene["pts"](scene[key]))
+                for x, y in (scene["P"](*p) for p in scene["pts"](scene[key]))
             ],
         )
     poly(16, "512 509 548 524 571 550 577 587 565 587 561 554 545 535 512 519")
@@ -72,7 +76,7 @@ def build(im, name, scene):
         14,
         [
             (min(768, x / 2), min(903, y / 2))
-            for x, y in map(lambda p: scene["P"](*p), scene["pts"](scene["hand"]))
+            for x, y in (scene["P"](*p) for p in scene["pts"](scene["hand"]))
         ],
     )
     poly(11, "701 868 768 846 768 903 714 903")
@@ -142,7 +146,7 @@ def build(im, name, scene):
         for k, path in paths:
             if k not in ids:
                 continue
-            for (x, y), (u, v) in zip(path, path[1:]):
+            for (x, y), (u, v) in pairwise(path):
                 n = max(1, int(math.hypot(x - u, y - v) / 21)) if j else 1
                 X, Y = x, y
                 for s in range(1, n + 1):
@@ -165,7 +169,7 @@ def build(im, name, scene):
             "620 280 626 283 633 279",
         ]:
             q = scene["pts"](p)
-            for aa, bb in zip(q, q[1:]):
+            for aa, bb in pairwise(q):
                 line(*aa, *bb, c, w * 1.4, a)
         for i in range(13):
             for x, y in [(580 + i, 760 + 6 * i), (657 + i, 758 + 6 * i)]:
@@ -320,13 +324,21 @@ def build(im, name, scene):
                     )
 
     def grain():
+        def ripple(x, y):
+            return y + 8 * math.sin(x * 0.013 + y * 0.021) + 2 * math.sin(x * 0.041)
+
         for i in range(1300):
             y = U(0, 1280)
             for x in range(0, 1280, 40):
-                f = lambda x: (
-                    y + 8 * math.sin(x * 0.013 + y * 0.021) + 2 * math.sin(x * 0.041)
+                line(
+                    x,
+                    ripple(x, y),
+                    x + 40,
+                    ripple(x + 40, y),
+                    "2d1820",
+                    U(0.4, 2),
+                    U(0.03, 0.24),
                 )
-                line(x, f(x), x + 40, f(x + 40), "2d1820", U(0.4, 2), U(0.03, 0.24))
         detail()
         ripples("fed792", 120)
 

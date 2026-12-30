@@ -12,7 +12,10 @@ class Harness:
         def register(fn):
             if name in self.steps:
                 raise ValueError(f"Duplicate step {name}")
-            self.steps[name] = (fn, tuple(after))
+            if not callable(fn):
+                raise TypeError(f"Step {name} needs a callable")
+            requires = (after,) if isinstance(after, str) else tuple(after)
+            self.steps[name] = (fn, requires)
             return fn
 
         return register
@@ -62,8 +65,8 @@ class Harness:
 
     def run_many(self, *names, output, runner):
         """Validate the batch first. Runner owns each fresh canvas and recorder."""
-        from pathlib import Path
         import re
+        from pathlib import Path
 
         root = Path(output).resolve()
         selected = self.select(*names)

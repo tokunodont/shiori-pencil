@@ -1,13 +1,24 @@
 """Order-preserving, reactive graphite rendering."""
 
-from dataclasses import dataclass
-from collections import Counter
 import math
+from collections import Counter
+from dataclasses import dataclass
+from itertools import pairwise
+
 import numpy as np
-from PIL import Image
-from numba import njit
-from reaktiv import Signal, Computed
 from joblib import Memory
+from numba import njit
+from PIL import Image
+from reaktiv import Computed, Signal
+
+from ._validation import crop
+from .artists import ARTISTS as ARTISTS
+from .artists import artist_harness as artist_harness
+from .color import ColorCanvas as ColorCanvas
+from .harness import Harness as Harness
+from .painting import Painting as Painting
+from .sketch import sketch as sketch
+from .timelapse import Timelapse as Timelapse
 
 
 @dataclass(frozen=True)
@@ -24,10 +35,17 @@ class Stroke:
             or not np.isfinite([self.width, self.jitter, self.density]).all()
         ):
             raise ValueError("Invalid brush parameters")
+        if not isinstance(self.path, str):
+            raise TypeError("Expected a path string like '10 20 30 40'")
         for line in self.path.split("|"):
-            q = np.array(line.split(), dtype=float).reshape(-1, 2)
-            if len(q) < 2 or not np.isfinite(q).all():
-                raise ValueError("Each line needs at least two finite points")
+            values = np.array(line.split(), dtype=float)
+            if len(values) < 4 or len(values) % 2 or not np.isfinite(values).all():
+                raise ValueError("Each line needs at least two finite (x, y) pairs")
+            # Sampling is proportional to length. Fail before allocating unbounded
+            # interpolation arrays for malformed paths such as 0 0 1e100 0.
+            q = values.reshape(-1, 2)
+            if math.fsum(math.dist(a, b) for a, b in pairwise(q)) > 1e6:
+                raise ValueError("Path too long. Split it into shorter strokes.")
 
 
 def erase(path, radius):
@@ -117,6 +135,8 @@ class Canvas:
         if any(type(i) != int or i < 1 for i in (size, scale)):
             raise ValueError("Invalid size or scale")
         self._scale = scale
+        if seed is None:
+            seed = np.random.SeedSequence().entropy
         self._seed = seed
         self._grain = (
             np.random.default_rng(seed).standard_normal((size * scale,) * 2).astype("f")
@@ -159,8 +179,10 @@ class Canvas:
     def image(self, box=None, width=None):
         im = self._output()
         if box is not None:
-            im = im.crop(box)
-        if width:
+            im = im.crop(crop(box, im.width, im.height))
+        if width is not None:
+            if type(width) != int or width < 1:
+                raise ValueError("Expected a positive integer width")
             return im.resize(
                 (width, max(1, round(width * im.height / im.width))),
                 Image.Resampling.LANCZOS,
@@ -176,8 +198,3 @@ class Canvas:
             for i in range(len(strokes)):
                 c.set(name, *strokes[: i + 1])
                 yield c.image(width=width)
-from .color import ColorCanvas as ColorCanvas
-from .timelapse import Timelapse as Timelapse
-from .painting import Painting as Painting
-from .harness import Harness as Harness
-from .artists import ARTISTS as ARTISTS, artist_harness as artist_harness

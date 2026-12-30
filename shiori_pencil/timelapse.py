@@ -1,19 +1,40 @@
 """Stream real drawing states to an atomic, silent H.264 export."""
 
-from pathlib import Path
-from PIL import Image
-import tempfile, subprocess
+import math
+import shutil
+import subprocess
+import tempfile
 from contextlib import contextmanager
+from pathlib import Path
+
+from PIL import Image
+
+from ._validation import crop, dimensions
+
+
+def find_ffmpeg():
+    """Find a local encoder, preferring the system FFmpeg over the video extra."""
+    executable = shutil.which("ffmpeg")
+    if executable:
+        return executable
+    try:
+        import imageio_ffmpeg
+
+        return shutil.which(imageio_ffmpeg.get_ffmpeg_exe())
+    except (ImportError, OSError, RuntimeError):
+        return None
 
 
 class Timelapse:
     def __init__(self, path, *, size=(960, 960), fps=24, hold=2, grain=5):
-        if len(size) != 2 or any(type(n) != int or n <= 0 or n % 2 for n in size):
+        self.size = dimensions(size)
+        if any(n % 2 for n in self.size):
             raise ValueError("Expected two positive even dimensions")
-        if type(fps) != int or fps < 1 or hold < 0:
-            raise ValueError("Invalid timing")
+        if type(fps) != int or fps < 1 or not math.isfinite(hold) or hold < 0:
+            raise ValueError("Expected an integer fps > 0 and finite hold >= 0")
+        if not math.isfinite(grain):
+            raise ValueError("Expected finite grain")
         self.path = Path(path)
-        self.size = size
         self.fps = fps
         self.hold = hold
         self.grain = grain
@@ -24,13 +45,19 @@ class Timelapse:
     def __enter__(self):
         if self._pipe:
             raise RuntimeError("Already recording")
+        executable = find_ffmpeg()
+        if executable is None:
+            raise RuntimeError(
+                "MP4 export requires FFmpeg with libx264. Install FFmpeg, "
+                "or run python -m pip install imageio-ffmpeg (uv sync --extra video)."
+            )
         self._tmp = tempfile.TemporaryDirectory(dir=self.path.parent)
         self._file = Path(self._tmp.name) / "movie.mp4"
         w, h = self.size
         try:
             self._pipe = subprocess.Popen(
                 [
-                    "ffmpeg",
+                    executable,
                     "-loglevel",
                     "error",
                     "-f",
@@ -69,13 +96,15 @@ class Timelapse:
             raise RuntimeError("Use with Timelapse(...)")
         if type(every) != int or every < 1:
             raise ValueError("Invalid stroke interval")
+        from .color import ColorCanvas
+
+        if not isinstance(canvas, ColorCanvas):
+            raise TypeError("Expected ColorCanvas or Painting")
         if canvas._recorder not in (None, self):
             raise RuntimeError("Canvas already recording")
         h, w = canvas._tooth.shape
         if box is not None:
-            l, t, r, b = box
-            if not (0 <= l < r <= w and 0 <= t < b <= h):
-                raise ValueError("Crop outside canvas")
+            box = crop(box, w, h)
         if self._canvas is not None:
             self._canvas._recorder = None
         self._canvas = canvas
@@ -108,7 +137,12 @@ class Timelapse:
             im = matte
         data = im.tobytes()
         for _ in range(repeat):
-            self._pipe.stdin.write(data)
+            try:
+                self._pipe.stdin.write(data)
+            except BrokenPipeError as exc:
+                raise RuntimeError(
+                    "FFmpeg stopped unexpectedly. Check libx264 support and free space."
+                ) from exc
             self.frames += 1
 
     def __exit__(self, kind, value, tb):
@@ -122,12 +156,17 @@ class Timelapse:
                 self._canvas = None
                 try:
                     self._pipe.stdin.close()
+                except BrokenPipeError:
+                    # Do not mask a drawing error. On normal exit check the status.
+                    pass
                 finally:
                     status = self._pipe.wait()
                     self._pipe = None
             if kind is None:
                 if status:
-                    raise RuntimeError(f"ffmpeg exited {status}")
+                    raise RuntimeError(
+                        f"FFmpeg exited {status}. Check libx264 support and free space."
+                    )
                 self._file.replace(self.path)
         finally:
             self._tmp.cleanup()
